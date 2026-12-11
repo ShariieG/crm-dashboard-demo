@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM Dashboard demo</title>
+<meta name="claude:search" content="An interactive twelve-page CRM team dashboard filled with made-up sample data, laid out like a Power BI report with a teal sidebar of report pages. Filter by school, manager and period to watch students, enrolments, follow-up tasks, dispositions, tickets, queries, calls, email reply times and team performance update. KPI tiles, bar charts, a heat map and tables throughout.">
+<style>
+/* VOICE: a calm operations report for a student-support CRM team; plain words, colour only ever means status
+   IDEA: a Power BI report: teal sidebar of report pages, a white filter bar, the page title with its date pill, then KPI tiles and detail
+   PICTURE: each page's main chart or table sits right under the KPI row, drawn as SVG at real pixel size
+   COLOUR and TYPE: teal sidebar, warm grey page, white cards, yellow for the selected option; green/yellow/orange/red for status; Georgia titles, Segoe UI body
+   LAYOUT: fixed sidebar beside a scrolling report; cards in 2–3 column grids that stack below 1100px; sidebar becomes a top strip on phones */
+:root{color-scheme:light dark;--bg:light-dark(#EDEDE9,#13171A);--card:light-dark(#fff,#1B2124);--line:light-dark(#E2E2DC,#2B3337);--ink:light-dark(#1C2731,#E6E9EB);--muted:light-dark(#5F6773,#9AA3AB);--brand:#2B6A5E;--bar:light-dark(#1C2731,#C6CED5);--track:light-dark(#ECECE8,#283034);--sel:#F2C200;--good:light-dark(#128A5E,#3FC48A);--good-bg:light-dark(#E5F4EC,#17352A);--watch:#E9B800;--watch-ink:light-dark(#7A5C00,#F0C94A);--watch-bg:light-dark(#FFF4D1,#3A3115);--late:#E07B24;--late-ink:light-dark(#A4510F,#F3A262);--act:light-dark(#C0392B,#EE6A5B);--act-bg:light-dark(#FBE6E3,#3E1F1C);--grey:light-dark(#C9CED6,#5B646C);--serif:Georgia,"Times New Roman",serif;--sans:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:216px minmax(0,1fr);min-height:100vh}
+.side{background:var(--brand);color:#fff;padding:30px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.logo{padding:0 16px;font-weight:800;font-size:21px;letter-spacing:.04em;line-height:1.05}
+.logo small{display:block;font-weight:500;font-size:10.5px;letter-spacing:.16em;opacity:.8;margin-top:8px}
+.side h6{font-size:12px;font-weight:500;margin:46px 0 8px;padding:0 10px;opacity:.9}
+.nav button{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;font-size:15px;padding:7px 18px;border-radius:7px;cursor:pointer;margin-bottom:3px;min-height:36px}
+.nav button:hover{background:rgba(255,255,255,.1)}
+.nav button.on{background:#fff;color:var(--ink)}
+.demo{margin:26px 10px 0;font-size:12px;line-height:1.4;opacity:.85;border-top:1px solid rgba(255,255,255,.25);padding-top:12px}
+.fbar{background:var(--card);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;padding:14px 28px;min-height:76px}
+.flt{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted);text-transform:uppercase}
+.flt select{text-transform:none;font-size:14px;color:var(--ink);border:1px solid #C9CBCD;border-radius:18px;padding:7px 30px 7px 12px;background:var(--card);min-height:38px;min-width:150px;max-width:240px}
+.pills{display:inline-flex;flex-wrap:wrap;background:light-dark(#EDEDEA,#232A2E);border:1px solid var(--line);border-radius:19px;padding:2px;text-transform:none}
+.pills button{border:0;background:none;font-size:14px;padding:6px 14px;border-radius:16px;cursor:pointer;min-height:34px;color:var(--ink)}
+.pills button.on{background:var(--sel);color:#1C2731;font-weight:700}
+.srch{display:flex;align-items:center;border:1px solid #C9CBCD;border-radius:18px;padding:0 12px;background:var(--card);min-height:38px}
+.srch input{border:0;background:none;font-size:16px;width:200px;outline:none;padding:6px 0}
+.clear{border:1px solid #9BA1A6;background:var(--card);border-radius:18px;padding:8px 22px;cursor:pointer;color:var(--muted);min-height:38px;margin-left:auto}
+.regen{border:1px solid rgba(255,255,255,.5);background:none;color:#fff;border-radius:18px;padding:7px 14px;cursor:pointer;margin:12px 10px 0;font-size:13px;min-height:36px}
+main{padding:18px 28px 36px;max-width:1460px}
+.loading{padding:60px 0;color:var(--muted)}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;padding:16px 10px}.side h6,.demo{display:none}.nav{display:flex;overflow-x:auto;gap:4px;margin-top:12px;scrollbar-width:none}.nav button{width:auto;flex:none;font-size:14px}.fbar,main{padding-left:14px;padding-right:14px}.regen{margin:10px 0 0}}
+</style>
+<div class="app">
+<aside class="side">
+  <div class="logo">CRM DASHBOARD<small>DEMO · FY26/27</small></div>
+  <h6>REPORT PAGES</h6>
+  <nav class="nav" id="nav" aria-label="Report pages"></nav>
+  <button class="regen" id="regen">↻ New sample data</button>
+  <p class="demo">Demo build. Every name and number is made up and generated in your browser.</p>
+</aside>
+<div>
+<div class="fbar" id="fbar"></div>
+<style>
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--serif);font-weight:700;font-size:clamp(28px,3vw,36px);line-height:1.1;margin:4px 0 6px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 12px;font-size:14.5px;max-width:980px}
+.date{position:relative;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:6px 14px 6px 8px;font-size:14px;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.date .cal{width:28px;height:28px;border-radius:50%;background:light-dark(#E6F0EC,#203430);display:grid;place-items:center}
+.date .tag{background:var(--sel);color:#1C2731;border-radius:12px;padding:2px 16px;font-size:13px;font-weight:600}
+.date .days{color:var(--muted);border-left:1px solid var(--line);padding-left:12px;font-size:13px}
+.date select{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.showing{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 16px;font-size:13.5px;color:var(--muted);margin-bottom:14px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.showing b{color:var(--ink)}.lab{font-size:11px;letter-spacing:.14em;text-transform:uppercase}.sep{color:var(--line)}
+.grid{display:grid;gap:16px;margin-bottom:16px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g5{grid-template-columns:repeat(5,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g21{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr)}.g12{grid-template-columns:minmax(0,1fr) minmax(0,1.85fr)}
+.card{background:var(--card);border-radius:14px;padding:18px 20px;border:1px solid var(--line)}
+.card h3{font-family:var(--serif);font-size:20px;margin:0 0 4px;font-weight:700}
+.hint{color:var(--muted);font-size:14px;margin:0 0 14px}
+.kpi{border-top:3px solid var(--grey);padding:14px 16px 12px;border-radius:10px}
+.kpi.k-good{border-top-color:var(--good)}.kpi.k-act{border-top-color:var(--act)}.kpi.k-watch{border-top-color:var(--watch)}.kpi.k-late{border-top-color:var(--late)}.kpi.k-brand{border-top-color:var(--brand)}
+.kpi .l{font-size:11px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .v{font-size:clamp(26px,2.4vw,32px);font-weight:700;margin:2px 0 6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .v small{font-size:13px;font-weight:700;margin-left:6px}
+.kpi .nt{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .bar{height:6px;background:var(--track);border-radius:3px;margin:2px 0 8px;overflow:hidden}.kpi .bar i{display:block;height:100%;border-radius:3px}
+.kpi.clk{cursor:pointer}.kpi.on{outline:2px solid var(--brand);outline-offset:-1px}
+.up{color:var(--good);font-weight:700}.dn{color:var(--act);font-weight:700}.flat{color:var(--muted);font-weight:700}
+.tw{overflow:auto;max-height:400px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500;text-align:left;padding:6px 6px 8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:1;vertical-align:bottom}
+td{padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.tot td{font-weight:700;border-top:1.5px solid var(--ink);font-family:var(--serif)}
+tr[data-sch],tr[data-stu],tr[data-lead]{cursor:pointer}tbody tr:hover td{background:light-dark(#F5F6F3,#222a2e)}
+tr.sel td{background:light-dark(#FFF4D1,#3A3115)!important}
+.ell{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.hb{display:grid;grid-template-columns:minmax(80px,auto) minmax(0,1fr);gap:9px 10px;align-items:center;font-size:13.5px}
+.hb .l{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.hb .t{display:flex;align-items:center;gap:8px}
+.hb .t i{display:block;height:20px;flex:none}
+.hb .t>span{font-weight:600;white-space:nowrap}
+.hb [data-sch],.hb [data-lead]{cursor:pointer}
+.stk{display:flex;height:20px;flex:none}.stk i{height:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;overflow:hidden}
+.vb{display:flex;flex-direction:column;gap:3px;font-size:13.5px}.vb>div{display:flex;justify-content:space-between}.vb i{display:block;height:5px;border-radius:3px;margin-bottom:5px}
+.seg{display:flex;height:22px;margin:12px 0}.seg i{display:block;height:100%}
+.keyrow{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13.5px}.keyrow span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.att{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 18px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.att b{font-weight:600}.att small{display:block;color:var(--muted);font-size:12.5px}.att .v{font-size:23px;font-weight:700;font-variant-numeric:tabular-nums}
+.fix{background:var(--act-bg);border:1px solid light-dark(#F0B9B2,#6B2C26);border-radius:12px;padding:14px 20px}
+.fix .t{font-size:11px;letter-spacing:.14em;color:var(--act);font-weight:700}.fix .big{font-size:22px;font-weight:700;color:var(--act)}
+.note{border-left:4px solid var(--good);background:light-dark(#EBEBE6,#1F2629);padding:10px 16px;font-size:13.5px}
+.note.w{border-left-color:var(--watch);background:light-dark(#EEEEE9,#1F2629)}
+.fig{position:relative}.fig svg{display:block}.fig .gl{stroke:var(--line)}.fig .ax{fill:var(--muted);font-size:11.5px;font-family:var(--sans)}.fig .vl{fill:var(--ink);font-size:11.5px;font-weight:600;font-family:var(--sans)}
+.heat td.h{text-align:right;font-variant-numeric:tabular-nums}
+.pager{display:flex;align-items:center;gap:10px;justify-content:flex-end;margin-top:10px;font-size:13px;color:var(--muted)}
+.pager button{border:1px solid var(--line);background:var(--card);border-radius:18px;padding:7px 14px;min-height:38px;cursor:pointer}
+.lnk{color:#3B6FB6}
+.det dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 14px;margin:10px 0 0}.det dt{color:var(--muted)}.det dd{margin:0;font-weight:600}
+.back{border:0;background:none;color:#3B6FB6;cursor:pointer;padding:6px 0;min-height:36px}
+.ok{color:var(--good)}.wa{color:var(--watch-ink)}
+.crown{font-size:12px;font-weight:700;color:var(--watch-ink);background:var(--watch-bg);border-radius:10px;padding:1px 8px;margin-left:6px}
+@media (max-width:1200px){.g5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3,.g21,.g12{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.g2,.g5{grid-template-columns:minmax(0,1fr)}.hb .l{max-width:130px}.clear{margin-left:0}.srch input{width:160px}}
+@media (max-width:440px){.g4{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.date{white-space:normal;flex-wrap:wrap;gap:6px 10px;font-size:13px;border-radius:14px}.date .tag{white-space:nowrap}.date .days{border:0;padding:0}}
+</style>
+<main id="main"><p class="loading">Building the sample data…</p></main>
+</div>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>{const r=Math.round(n);return (r<0?'−':'')+String(Math.abs(r)).replace(/\B(?=(\d{3})+(?!\d))/g,' ')};
+const pc=(a,b)=>b?Math.round(a/b*100):0;
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const FIRST=['Amahle','Bongani','Busisiwe','Dineo','Ella','Fikile','Gugu','Hlengiwe','Itumeleng','Jabu','Karabo','Keabetswe','Lebo','Lindo','Lwandle','Mandla','Masego','Mpho','Nandi','Neo','Nkosi','Nolwazi','Olwethu','Palesa','Phila','Refilwe','Rethabile','Sibusiso','Sipho','Tebogo','Thabo','Tshego','Unathi','Vusi','Wandile','Xolani','Yonela','Zodwa','Anele','Bheki','Carla','Danie','Fatima','Grace','Imran','Jessica','Kyle','Megan','Ruan','Shanice'];
+const LAST=['Mabuza','Nkosi','Zulu','Mahlaba','Shabalala','Radebe','Mokoena','Botha','Ngcobo','Mthethwa','Pillay','Mkhize','Baloyi','Maluleke','Chauke','Hlongwane','Tshabalala','Nxumalo','Ramaphala','Masilela','Govender','Jacobs','Petersen','Mohlala','Letsoalo','Mathebula','Sebola','Mabaso','Kekana','Moloi'];
+const SCH=[
+ {n:'School of Business Postgraduate',s:'Business Postgraduate',lead:'Lerato Khumalo',size:7,q:['Master of Business Administration','Postgraduate Diploma in Business Management','Master of Management'],calls:120,rate:.6},
+ {n:'School of Business Undergraduate',s:'Business Undergraduate',lead:'Sizwe Ndlovu',size:7,q:['Bachelor of Business Administration','Higher Certificate in Business Management','Bachelor of Commerce'],calls:85,rate:.62},
+ {n:'School of Law',s:'Law',lead:'Naledi Mabena',size:9,q:['Bachelor of Laws','Higher Certificate in Paralegal Studies'],calls:150,rate:.75},
+ {n:'School of Education',s:'Education',lead:'Tumelo Sithole',size:4,q:['Bachelor of Education','Postgraduate Certificate in Education'],calls:22,rate:.38},
+ {n:'School of Public Management',s:'Public Management',lead:'Zanele Mthembu',size:6,q:['Bachelor of Public Management','Postgraduate Diploma in Public Management','Higher Certificate in Public Management'],calls:130,rate:.71},
+ {n:'School of Technology',s:'Technology',lead:'Kagiso Molefe',size:5,q:['Bachelor of Science in Computer Science','Higher Certificate in IT'],calls:38,rate:.75},
+ {n:'School of Economics',s:'Economics',lead:'Kagiso Molefe',size:3,q:['Bachelor of Economics','Postgraduate Diploma in Economics'],calls:24,rate:.62},
+ {n:'Retention',s:'Retention',lead:'Ayesha Naidoo',size:6,q:[],calls:0,rate:0}];
+const LEADS=[...new Set(SCH.map(s=>s.lead))].sort();
+const STAT=['Enrolled','Graduated','Suspended','Cancelled','Completed','Intake pending','Application accepted','Deferred','No status'];
+const HRS=['Before 08:00','08–09','09–10','10–11','11–12','12–13','13–14','14–15','15–16','16–17','After 17:00'];
+const CH=['Call','Email','SMS','WhatsApp'];
+const OUT=['VOICEMAIL','RINGING','COURTESY CALL','PAYMENT ARRANGEMENT','CLASS REMINDER','CALL-BACK','ASSESSMENT QUERY','UPDATE','INVALID-NUMBER','REGISTRATION HELP'];
+const UNREACH=[0,1,8];
+const TT=['PAYMENT_REMINDER','REMINDER','CALL','PAYMENT_FOLLOW_UP'];
+const DEPT=['ADMISSIONS','ASSESSMENT','STUDENT SUPPORT','CRM','FINANCE','RECORDS','TECHNOLOGY','LEGAL'];
+const KT=['ASSESSMENT QUERY','ADMISSION REQUEST','COLLECTION','No type given','OFFICE OF THE REGISTRAR','RECORDS SUPPORT','REFUND','PORTAL ACCESS','COURSE MATERIAL'];
+const ET=['Tests & results','Advancement & schedules','Fees & payments','Student query (ID no.)','Other query','Records & letters','No clear subject','Classes & material','Portal & tech support','Course & module query','Registration & deferral','Graduation','Complaints & escalations'];
+const SUBJ=[['Exam results query','Re: Assessment resubmission','Supplementary exam results'],['Re: Academic advancement on hold','Module progression request','Re: Exam timetable'],['Statement of account request','Payment arrangement','Proof of payment attached'],['Query','Student query','Please assist'],['General enquiry','Information request','Question about my studies'],['Academic record request','Letter of enrolment','Re: Transcript'],['(no subject)','Hello','Urgent'],['Class link not working','Study material for module 3','Lecture recordings'],['Cannot log in to the portal','Password reset','Portal error'],['Module change request','Re: Elective modules','Course outline'],['Deferral request','Re-registration','Registration for next semester'],['Graduation date','Graduation attire','Certificate collection'],['Formal complaint','Escalation: no response','Re: Unresolved matter']];
+const D=540;
+const TODAY=new Date();TODAY.setHours(0,0,0,0);
+const DATE=[],WORK=new Uint8Array(D);
+const HOL=['1-1','3-21','4-27','5-1','6-16','8-9','9-24','12-16','12-25','12-26'];
+for(let i=0;i<D;i++){const d=new Date(TODAY);d.setDate(d.getDate()-(D-1-i));DATE.push(d);const w=d.getDay();WORK[i]=w>0&&w<6&&!HOL.includes((d.getMonth()+1)+'-'+d.getDate())?1:0}
+const dl=i=>DATE[i].getDate()+' '+MON[DATE[i].getMonth()];
+const dly=i=>dl(i)+' '+DATE[i].getFullYear();
+const mk=i=>DATE[i].getFullYear()*12+DATE[i].getMonth();
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+function gen(seed){
+ const R=mulberry(seed);
+ const pick=a=>a[Math.floor(R()*a.length)];
+ const wp=w=>{let t=0;for(const x of w)t+=x;let r=R()*t;for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}return w.length-1};
+ const used=new Set(SCH.map(s=>s.lead));
+ const nm=()=>{let n;do{n=pick(FIRST)+' '+pick(LAST)}while(used.has(n));used.add(n);return n};
+ const M=[],SM=SCH.map(()=>[]);
+ SCH.forEach((s,si)=>{for(let k=0;k<s.size;k++){const low=R()<.13;SM[si].push(M.length);M.push({n:nm(),s:si,rate:low?1+R()*3:7+R()*13,ext:1001+M.length*7+Math.floor(R()*6),talk:70+R()*220,eml:3+R()*6,qw:.4+R()})}});
+ const OWN=DEPT.map(()=>{const a=[];for(let k=0;k<2+Math.floor(R()*3);k++)a.push(nm());return a});
+ const S=[],byMem=M.map(()=>[]),bySch=SCH.map(()=>[]),act=M.map(()=>[]);
+ const MW=[.3,.95,.85,.35,.3,.25,.75,.3,.3,.3,.25,.15];
+ for(let i=0;i<6400;i++){
+  const si=wp(SCH.map(s=>s.size));const mem=R()<.85?pick(SM[si]):-1;
+  const q=SCH[si].q.length?pick(SCH[si].q):pick(SCH[Math.floor(R()*7)].q);
+  let d;do{d=Math.floor(R()*D)}while(R()>MW[DATE[d].getMonth()]);
+  const age=D-1-d;let st=wp([46,10,13,8,6,5,4,2,3]);
+  if(age>400&&R()<.45)st=1;if(age<45&&R()<.35)st=5;
+  S.push({i,id:'STU'+(204310+i*7),n:pick(FIRST)+' '+pick(LAST),s:si,m:mem,q,d,st});
+  bySch[si].push(i);if(mem>=0){byMem[mem].push(i);if(R()<.45)act[mem].push(i)}
+ }
+ const poolOf=mi=>act[mi].length?act[mi]:byMem[mi].length?byMem[mi]:bySch[M[mi].s];
+ const dd=[],dh=[],dm=[],dc=[],dO=[],ds=[],dsc=[];
+ const HW=[2,7,11,12,11,8,7,8,9,7,3],CW=[60,33,3,4],OW=[21,12,11,8,5,4,4,4,3,6];
+ for(let d=0;d<D;d++){if(!WORK[d])continue;const tr=.82+.22*Math.sin(d/38)+(R()-.5)*.16;
+  M.forEach((m,mi)=>{if(R()<.06)return;const n=Math.max(0,Math.round(m.rate*tr*(.65+R()*.7)));const pool=poolOf(mi);
+   for(let k=0;k<n;k++){dd.push(d);dh.push(wp(HW));dm.push(mi);dc.push(wp(CW));dO.push(wp(OW));ds.push(pick(pool));dsc.push(m.s)}});
+  const no=Math.round(22*tr*(.6+R()*.8));for(let k=0;k<no;k++){const si=Math.floor(R()*8);dd.push(d);dh.push(wp(HW));dm.push(255);dc.push(wp(CW));dO.push(wp(OW));ds.push(pick(bySch[si]));dsc.push(si)}}
+ const dis={n:dd.length,d:Int16Array.from(dd),h:Uint8Array.from(dh),m:Uint8Array.from(dm),c:Uint8Array.from(dc),o:Uint8Array.from(dO),s:Int32Array.from(ds),sc:Uint8Array.from(dsc)};
+ const cnt=new Uint16Array(S.length),last=new Int16Array(S.length).fill(-1);
+ for(let i=0;i<dis.n;i++){cnt[dis.s[i]]++;last[dis.s[i]]=dis.d[i]}
+ const T=[];for(let i=0;i<640;i++){const mi=Math.floor(R()*M.length);if(!byMem[mi].length)continue;const r=R();const due=r<.36?1+Math.floor(R()*21):r<.62?-(1+Math.floor(R()*29)):r<.67?-(30+Math.floor(R()*30)):-(60+Math.floor(R()*160));const s=M[mi].s===7?pick(bySch[Math.floor(R()*7)]):pick(byMem[mi]);T.push({m:mi,s,due,t:wp([52,25,21,2])})}
+ const recent=()=>D-1-Math.floor(Math.pow(R(),1.25)*D);
+ const K=[];for(let i=0;i<920;i++){const d=recent(),mi=Math.floor(R()*M.length),age=D-1-d,close=Math.max(.2,-Math.log(R())*11),dep=wp([22,20,17,15,14,5,4,1]);K.push({d,m:mi,s:pick(bySch[M[mi].s]),dep,ty:wp([26,24,16,12,6,4,4,2,2]),closed:close<age&&R()<.95,close,own:pick(OWN[dep])})}
+ const Q=[];for(let i=0;i<1300;i++){const d=recent(),mi=Math.floor(R()*M.length),age=D-1-d,res=age>14?R()<.93:R()<.55,rd=res?Math.min(age,Math.floor(-Math.log(R())*3)):0;const s=pick(byMem[mi].length?byMem[mi]:bySch[M[mi].s]);Q.push({d,m:mi,s,q:S[s].q,res,op:res||R()<.7,rd})}
+ const qR=new Uint16Array(8*D),qA=new Uint16Array(8*D);
+ SCH.forEach((s,si)=>{if(!s.calls)return;for(let d=0;d<D;d++){if(!WORK[d])continue;const r=Math.round(s.calls*(.6+R()*.8));qR[si*D+d]=r;qA[si*D+d]=Math.min(r,Math.round(r*s.rate*(.85+R()*.3)))}});
+ const xI=new Uint16Array(M.length*D),xO=new Uint16Array(M.length*D);
+ M.forEach((m,mi)=>{for(let d=0;d<D;d++){if(!WORK[d]||R()<.06)continue;xI[mi*D+d]=Math.round(m.rate*.5*(.4+R()*1.2));xO[mi*D+d]=Math.round(m.rate*.9*(.4+R()*1.2))}});
+ const ed=[],em=[],er=[],et=[],es=[],emin=[],eS=new Uint16Array(M.length*D);
+ const EW=[19,12,10,9,5,5,4,4,3,3,3,2,1];
+ for(let d=0;d<D;d++){if(!WORK[d])continue;const age=D-1-d;
+  M.forEach((m,mi)=>{const n=Math.max(0,Math.round(m.eml*(.6+R()*.8)));const pool=poolOf(mi);
+   for(let k=0;k<n;k++){const r=R();let rep=r<.62?R()*4:r<.86?4+R()*20:r<.94?24+R()*24:48+R()*60;if(rep/24>age+.5||(age<10&&R()<.12-age*.01))rep=-1;
+    ed.push(d);em.push(mi);er.push(rep);et.push(wp(EW));es.push(pick(pool));emin.push(Math.floor(R()*1200)+(R()<.85?420:0));if(rep>=0&&R()<.93){const sd=d+Math.floor(rep/24);if(sd<D)eS[mi*D+sd]++}}
+   if(R()<.3)eS[mi*D+d]++})}
+ const eml={n:ed.length,d:Int16Array.from(ed),m:Uint8Array.from(em),r:Float32Array.from(er),t:Uint8Array.from(et),s:Int32Array.from(es),min:Uint16Array.from(emin)};
+ const fT=new Int16Array(S.length).fill(-999),fK=new Uint8Array(S.length),fQ=new Uint8Array(S.length);
+ T.forEach(t=>{if(t.due<0)fT[t.s]=Math.max(fT[t.s],-t.due)});K.forEach(k=>{if(!k.closed)fK[k.s]++});Q.forEach(q=>{if(!q.res)fQ[q.s]++});
+ return {M,SM,S,dis,cnt,last,T,K,Q,qR,qA,xI,xO,eml,eS,fT,fK,fQ};
+}
+
+let seed=20261211,DB=null,charts=[],obs=[];
+const ST0={sch:-1,lead:'',per:'all',cmp:1,cons:-1,band:-1,chan:-1,outc:-1,ety:-1,tk:-1,tat:-1,dep:-1,qres:-1,qop:-1,qq:'',dir:0,sst:-1,meas:0,focus:0,q:'',sel:-1,pg:0};
+const st=Object.assign({page:'summary'},ST0);
+const STRK=['lead','per','qq','q'];
+const PL={'7':'Last 7 days','30':'Last 30 days','90':'Last 90 days','365':'Last 12 months','all':'All time'};
+function ctx(){const schOK=SCH.map((s,i)=>(st.sch<0||st.sch===i)&&(!st.lead||s.lead===st.lead));const memOK=DB.M.map(m=>schOK[m.s]);const n=st.per==='all'?D:+st.per;const a=D-n,b=D-1;return {schOK,memOK,n,a,b,pa:st.per==='all'||!st.cmp?-1:a-n,pb:a-1}}
+const inR=(d,c)=>d>=c.a&&d<=c.b,inP=(d,c)=>c.pa>=0&&d>=c.pa&&d<=c.pb;
+const wdays=(a,b)=>{let n=0;for(let d=Math.max(0,a);d<=b;d++)n+=WORK[d];return n};
+const CLR={good:'var(--good)',act:'var(--act)',watch:'var(--watch)',late:'var(--late)',brand:'var(--brand)',grey:'var(--bar)'};
+const kpi=({l,v,n='',top='grey',vc,bar=null,bc,inl='',cls='',attr=''})=>`<div class="card kpi k-${top} ${cls}" ${attr}><div class="l">${l}</div><div class="v" style="${vc?`color:${CLR[vc]}`:''}">${v}${inl?`<small>${inl}</small>`:''}</div>${bar!=null?`<div class="bar"><i style="width:${Math.min(100,Math.max(bar,.6))}%;background:${CLR[bc||top]||'var(--bar)'}"></i></div>`:''}<div class="nt">${n}</div></div>`;
+function delta(cur,prev,c,goodUp=true,txt=' vs previous period'){if(c.pa<0)return '';const df=cur-prev,good=goodUp?df>=0:df<=0;return `<span class="${df===0||goodUp===null?'flat':good?'up':'dn'}">${df>0?'+':''}${fmt(df)}</span>${txt}`}
+const pctd=(cur,prev,c,goodUp=true)=>{if(c.pa<0||!prev)return '';const p=Math.round((cur-prev)/prev*100);const good=goodUp?p>=0:p<=0;return `<span class="${good?'up':'dn'}">${p>0?'+':''}${p}%</span>`};
+const red=n=>n>0?`<b style="color:var(--act)">${fmt(n)}</b>`:'0';
+function hbars(rows,max){const m=max||Math.max(1,...rows.map(r=>r.v+(r.v2||0)));return `<div class="hb">${rows.map(r=>{const a=r.sch!=null?` data-sch="${r.sch}"`:r.lead!=null?` data-lead="${esc(r.lead)}"`:'';const w=(r.v+(r.v2||0))/m*76;
+ if(r.v2!=null){const t=r.v+r.v2;return `<div class="l"${a} title="${esc(r.l)}">${esc(r.l)}</div><div class="t"${a}><span class="stk" style="width:${Math.max(.5,w)}%"><i style="width:${pc(r.v,t)}%;background:var(--bar)">${pc(r.v,t)>14?fmt(r.v):''}</i><i style="width:${100-pc(r.v,t)}%;background:var(--good)">${r.v2&&100-pc(r.v,t)>9?fmt(r.v2):''}</i></span></div>`}
+ return `<div class="l"${a} title="${esc(r.l)}">${esc(r.l)}</div><div class="t"${a}><i style="width:${Math.max(.4,w)}%;background:${r.c||'var(--bar)'}"></i><span>${r.t??fmt(r.v)}</span></div>`}).join('')}</div>`}
+function table(cols,rows,{num=[],tot,attr,max=400,cls=''}={}){return `<div class="tw" style="max-height:${max}px"><table class="${cls}"><thead><tr>${cols.map((h,i)=>`<th class="${num.includes(i)?'n':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r,ri)=>`<tr ${attr?attr[ri]:''}>${r.map((v,i)=>`<td class="${num.includes(i)?'n':''}">${v}</td>`).join('')}</tr>`).join('')}${tot?`<tr class="tot">${tot.map((v,i)=>`<td class="${num.includes(i)?'n':''}">${v}</td>`).join('')}</tr>`:''}</tbody></table></div>`}
+const niceMax=v=>{const p=10**Math.floor(Math.log10(v));for(const m of [1,2,2.5,5,10])if(m*p>=v)return m*p};
+const short=v=>v>=1000?(v/1000).toFixed(v%1000?1:0)+'k':String(Math.round(v));
+function cols(series,labels,colors,{h=300,names=[],group=false}={}){const id='c'+charts.length;
+ charts.push({id,draw:el=>{const W=el.clientWidth,H=el.clientHeight;if(!W)return;const n=labels.length,pl=8,pr=8,pt=22,pb=26,ih=H-pt-pb;
+  const tops=labels.map((_,i)=>group?Math.max(...series.map(a=>a[i])):series.reduce((s,a)=>s+a[i],0));const mx=Math.max(1,...tops)*1.04;
+  const cw=(W-pl-pr)/n,bw=Math.max(1.5,Math.min(group?70:46,cw*.8));let g='';
+  const step=Math.max(1,Math.ceil(n*(W<520?56:50)/(W-pl-pr)));const fits=v=>(group?bw/series.length:bw+cw*.2)>=fmt(v).length*7+2;
+  labels.forEach((l,i)=>{const x=pl+cw*i+cw/2;let y0=H-pb;
+   series.forEach((a,si)=>{const hh=ih*a[i]/mx;const tip=`<title>${esc(l)}: ${names[si]?names[si]+' ':''}${fmt(a[i])}</title>`;
+    if(group){const w=bw/series.length,xx=x-bw/2+w*si;g+=`<rect x="${xx}" y="${H-pb-hh}" width="${Math.max(1,w-2)}" height="${hh}" fill="${colors[si]}">${tip}</rect>`;if(fits(a[i])&&a[i])g+=`<text class="vl" x="${xx+w/2-1}" y="${H-pb-hh-6}" text-anchor="middle">${fmt(a[i])}</text>`}
+    else{g+=`<rect x="${x-bw/2}" y="${y0-hh}" width="${bw}" height="${hh}" fill="${colors[si]}">${tip}</rect>`;y0-=hh}});
+   if(!group&&fits(tops[i])&&tops[i])g+=`<text class="vl" x="${x}" y="${y0-6}" text-anchor="middle">${fmt(tops[i])}</text>`;
+   if(i%step===0)g+=`<text class="ax" x="${x}" y="${H-7}" text-anchor="middle">${esc(l)}</text>`});
+  g+=`<line class="gl" x1="${pl}" x2="${W-pr}" y1="${H-pb}" y2="${H-pb}"/>`;
+  el.innerHTML=`<svg width="${W}" height="${H}" role="img" aria-label="Column chart">${g}</svg>`}});
+ return `<div class="fig" id="${id}" style="height:${h}px"></div>`}
+function buckets(c){const n=c.n;
+ if(n<=31){const len=c.b-c.a+1;return {len,of:d=>d-c.a,lab:Array.from({length:len},(_,i)=>dl(c.a+i)),u:'day'}}
+ if(n<=120){const len=Math.ceil(n/7);return {len,of:d=>Math.floor((d-c.a)/7),lab:Array.from({length:len},(_,i)=>dl(c.a+i*7)),u:'week'}}
+ const m0=mk(c.a),len=mk(c.b)-m0+1;return {len,of:d=>mk(d)-m0,lab:Array.from({length:len},(_,i)=>{const k=m0+i;return MON[k%12]+' '+String(Math.floor(k/12)).slice(2)}),u:'month'}}
+const leg=items=>`<div class="keyrow" style="justify-content:flex-end;margin-bottom:8px">${items.map(([c,t])=>`<span><span class="dot" style="background:${c}"></span>${t}</span>`).join('')}</div>`;
+const CAL='<span class="cal"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#2B6A5E" stroke-width="1.4"><rect x="1.5" y="2.5" width="11" height="10" rx="2"/><path d="M1.5 6h11M4.5 1v3M9.5 1v3"/></svg></span>';
+function head(t,sub,c,{now,show='All students',extra}={}){
+ const pill=now?`<div class="date">${CAL}<span class="tag">Now</span>Counts as of today</div>`:`<label class="date">${CAL}<span class="tag">${PL[st.per]}</span>${dl(c.a)} ${DATE[c.a].getFullYear()} – ${dly(c.b)}<span class="days">${fmt(c.n)} days ▾</span><select data-f="per" aria-label="Period">${Object.entries(PL).map(([k,v])=>`<option value="${k}" ${st.per===k?'selected':''}>${v}</option>`).join('')}</select></label>`;
+ const filt=[st.sch>=0?SCH[st.sch].s:'',st.lead].filter(Boolean).join(' · ');
+ return `<div class="head"><div style="flex:1 1 520px"><h1>${t}</h1><p class="sub">${sub}</p></div>${pill}</div>
+ <div class="showing"><span class="lab">Showing</span><b>${esc(filt||show)}</b>${now?'<span>counts as of today</span>':`<span>${PL[st.per]} · ${dly(c.a)} to ${dly(c.b)} · ${fmt(wdays(c.a,c.b))} working days</span>`}${extra?`<span class="sep">|</span>${extra}`:!now&&c.pa>=0?`<span class="sep">|</span><span class="lab">Compared</span><span>vs ${dly(c.pa)} to ${dly(c.pb)}</span>`:''}</div>`}
+const pills=(key,items)=>`<span class="pills">${items.map(([v,t])=>`<button data-set="${key}:${v}" class="${String(st[key])===String(v)?'on':''}">${t}</button>`).join('')}</span>`;
+const fSel=(lab,key,opts)=>`<label class="flt">${lab}<select data-f="${key}">${opts.map(([v,t])=>`<option value="${esc(v)}" ${String(st[key])===String(v)?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+const fSch=()=>fSel('School','sch',[[-1,'All'],...SCH.map((s,i)=>[i,s.n])]);
+const fMgr=(l='Manager')=>fSel(l,'lead',[['','All'],...LEADS.map(x=>[x,x])]);
+const fCmp=()=>fSel('Compare to','cmp',[[1,'Previous period'],[0,'No comparison']]);
+const fP=(lab,key,items)=>`<span class="flt">${lab}${pills(key,items)}</span>`;
+const leadOf=mi=>SCH[DB.M[mi].s].lead;
+const leadsIn=c=>LEADS.filter(l=>SCH.some((s,i)=>s.lead===l&&c.schOK[i]));
+const tm=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
+
+const P={};
+P.summary={t:'Overview',f:()=>fSch()+fMgr()+fCmp(),r(c){
+ const S=DB.S.filter(x=>c.schOK[x.s]);const book=S.length,noc=S.filter(x=>x.m<0).length,nev=S.filter(x=>!DB.cnt[x.i]).length,enr=S.filter(x=>x.st===0);
+ const nin=S.filter(x=>inR(x.d,c)).length,ein=enr.filter(x=>inR(x.d,c)).length;
+ const T=DB.T.filter(t=>c.memOK[t.m]),t60=T.filter(t=>t.due<=-60).length,od=new Set(T.filter(t=>t.due<0).map(t=>t.s)).size;
+ const K=DB.K.filter(k=>!k.closed&&c.memOK[k.m]),kOld=K.reduce((m,k)=>Math.max(m,D-1-k.d),0);
+ const Qu=DB.Q.filter(q=>c.memOK[q.m]&&!q.res),q30=Qu.filter(q=>D-1-q.d>=30).length;
+ const rows=[],attr=[];SCH.forEach((s,i)=>{if(!c.schOK[i])return;const ss=S.filter(x=>x.s===i),mm=DB.SM[i].length,wc=ss.filter(x=>x.m>=0).length;rows.push([esc(s.lead),s.n,mm,fmt(ss.length),fmt(wc/mm)]);attr.push(`data-sch="${i}"`)});
+ const stc=STAT.map((n,i)=>({l:n,v:S.filter(x=>x.st===i).length})).sort((a,b)=>b.v-a.v);
+ const qc={};S.forEach(x=>qc[x.q]=(qc[x.q]||0)+1);const qr=Object.entries(qc).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([l,v])=>({l,v}));
+ return `${head('Summary','The CRM student book on one page: which team looks after which students, how many have been reached, and where they stand.',c)}
+ <div class="grid g4">
+ ${kpi({l:'Students in the CRM book',v:fmt(book),top:'good',n:delta(nin,0,c,true,'')?`+${fmt(nin)} new in the period`:'mapped to the CRM team today'})}
+ ${kpi({l:'No consultant assigned',v:fmt(noc),top:'act',vc:'act',bar:pc(noc,book),n:pc(noc,book)+'% of book · assign them first'})}
+ ${kpi({l:'Never contacted',v:fmt(nev),top:'watch',bar:pc(nev,book),n:'no disposition saved · '+pc(nev,book)+'% of book'})}
+ ${kpi({l:'Enrolled',v:fmt(enr.length),top:'watch',bar:pc(enr.length,book),n:(c.pa<0?'':`+${fmt(ein)} in the period · `)+pc(enr.length,book)+'% of book'})}
+ </div>
+ <div class="grid g21">
+ <div class="card"><h3>Students by manager</h3><p class="hint">Every manager on the team sheet gets a row. Click one to filter every page.</p>
+ ${table(['Manager','School','Team','Students','Per person'],rows,{num:[2,3,4],attr})}</div>
+ <div style="display:flex;flex-direction:column;gap:14px">
+ <div class="fix"><div class="t">FIRST FIX</div><div class="big">${fmt(noc)} students</div>have no consultant. Assign them to a team member.</div>
+ <div class="card"><h3>Needs attention</h3><p class="hint" style="margin-bottom:6px">Each has its own count, so do not add them up.</p>
+ <div class="att"><span class="dot" style="background:var(--act)"></span><div><b>Pending tasks</b><small>${fmt(t60)} are 60+ days late</small></div><div class="v">${fmt(T.length)}</div></div>
+ <div class="att"><span class="dot" style="background:var(--late)"></span><div><b>Students with an overdue task</b><small>Start with the oldest</small></div><div class="v">${fmt(od)}</div></div>
+ <div class="att"><span class="dot" style="background:var(--watch)"></span><div><b>Open tickets</b><small>Oldest open ${fmt(kOld)} days</small></div><div class="v">${fmt(K.length)}</div></div>
+ <div class="att"><span class="dot" style="background:var(--watch)"></span><div><b>Unresolved queries</b><small>${fmt(q30)} open for 30+ days</small></div><div class="v">${fmt(Qu.length)}</div></div></div>
+ </div></div>
+ <div class="grid g2">
+ <div class="card"><h3>Where students stand</h3><p class="hint">Status today, share of the student book.</p>${hbars(stc)}</div>
+ <div class="card"><h3>Students by qualification</h3><p class="hint">Top 10. The full list is on Enrolments.</p>${hbars(qr)}</div></div>`}};
+
+P.enrolments={t:'Enrolments',f:()=>{const c=ctx();return fSel('Consultant','cons',[[-1,'All'],...DB.M.map((m,i)=>[i,m.n]).filter(([i])=>c.memOK[i]).sort((a,b)=>a[1].localeCompare(b[1]))])+fSch()},r(c){
+ const S=DB.S.filter(x=>c.schOK[x.s]&&(st.cons<0||x.m===st.cons)),cur=S.filter(x=>inR(x.d,c)),prv=S.filter(x=>inP(x.d,c)),noc=cur.filter(x=>x.m<0).length;
+ const span=Math.max(12,Math.min(18,mk(c.b)-mk(c.a)+1)),m1=mk(D-1),arr=new Array(span).fill(0);S.forEach(x=>{const k=span-1-(m1-mk(x.d));if(k>=0)arr[k]++});
+ const lab=arr.map((_,i)=>{const k=m1-span+1+i;return MON[k%12]+' '+Math.floor(k/12)});
+ const y=TODAY.getFullYear(),sem=yy=>S.filter(x=>DATE[x.d].getFullYear()===yy&&[1,2].includes(DATE[x.d].getMonth())).length,s1=sem(y),s0=sem(y-1);
+ const fb=S.filter(x=>DATE[x.d].getFullYear()===y&&DATE[x.d].getMonth()===1).length;
+ const lastD=S.reduce((m,x)=>Math.max(m,x.d),0);
+ const bc={};cur.forEach(x=>{if(x.m>=0){const k=DB.M[x.m].n;bc[k]=(bc[k]||0)+1}});const cr=Object.entries(bc).sort((a,b)=>a[0].localeCompare(b[0]));
+ const sr=STAT.map((n,i)=>[n,cur.filter(x=>x.st===i).length]).filter(r=>r[1]).sort((a,b)=>b[1]-a[1]).map(r=>[r[0],fmt(r[1]),pc(r[1],cur.length)+'%']);
+ const qd={};cur.forEach(x=>{const o=qd[x.q]||(qd[x.q]=[0,0,0]);if(x.st===0)o[0]++;if(x.st===2)o[1]++;if(x.st===3)o[2]++});
+ const qrow=Object.entries(qd).sort((a,b)=>b[1][0]-a[1][0]).map(([q,o])=>[esc(q),fmt(o[0]),fmt(o[1]),fmt(o[2])]);
+ return `${head('Enrolments','New students per intake month, the consultant each student is mapped to, and where they stand today.',c,{show:'All intakes'})}
+ <div class="grid g4">
+ ${kpi({l:'Students enrolled',v:fmt(cur.length),inl:pctd(cur.length,prv.length,c),n:'across all intakes in the period'})}
+ ${kpi({l:y+' first-semester intake',v:fmt(s1),top:s1>=s0?'good':'act',inl:s0?`<span class="${s1>=s0?'up':'dn'}">${s1>=s0?'+':''}${pc(s1-s0,s0)}%</span>`:'',n:`Feb ${fmt(fb)} + Mar ${fmt(s1-fb)}, against ${fmt(s0)} in ${y-1}`})}
+ ${kpi({l:'Students with no consultant',v:fmt(noc),top:'act',vc:'act',bar:pc(noc,cur.length),n:'to remap · '+pc(noc,cur.length)+'% of enrolled'})}
+ ${kpi({l:'Last enrolment loaded',v:dly(lastD),top:D-1-lastD<=3?'good':'watch',n:D-1-lastD<=3?'Up to date':'No new enrolments for a few days'})}
+ </div>
+ <div class="grid g21">
+ <div class="card"><h3>New students by intake month</h3><p class="hint">The last ${span} months. February, March and July are the big intakes.</p>${cols([arr],lab,['var(--bar)'],{names:['students'],h:320})}</div>
+ <div style="display:flex;flex-direction:column;gap:14px"><div class="card"><h3>Students by consultant</h3><p class="hint">After remapping to the CRM team list · click a name to filter</p>${table(['Consultant','Students'],cr.map(([k,v])=>[esc(k),fmt(v)]),{num:[1],max:250,attr:cr.map(([k])=>`data-cons="${DB.M.findIndex(m=>m.n===k)}" style="cursor:pointer"`)})}</div>
+ <div class="note ${D-1-lastD<=3?'':'w'}"><b>${D-1-lastD<=3?'Enrolment data is up to date.':'Check the enrolment load.'}</b><br>Last enrolment loaded ${dly(lastD)}.</div></div></div>
+ <div class="grid g12">
+ <div class="card"><h3>Enrolment status</h3><p class="hint">Where each enrolled student stands today.</p>${table(['Status','Students','Share'],sr,{num:[1,2]})}</div>
+ <div class="card"><h3>Enrolments per qualification</h3><p class="hint">How many students are enrolled in each qualification, split by status.</p>${table(['Qualification','Enrolled','Suspended','Cancelled'],qrow,{num:[1,2,3],max:340})}</div></div>`}};
+
+const BANDS=['Not yet due','24 hours+','30 days+','60 days+'],BC=['var(--good)','var(--watch)','var(--late)','var(--act)'];
+const bandOf=t=>t.due>=0?0:t.due>-30?1:t.due>-60?2:3;
+P.tasks={t:'Pending tasks',f:()=>fP('Overdue by','band',[[-1,'All'],...BANDS.map((b,i)=>[i,b])])+fMgr()+fSch(),r(c){
+ const T=DB.T.filter(t=>c.memOK[t.m]),bc=[0,0,0,0];T.forEach(t=>bc[bandOf(t)]++);const F=st.band<0?T:T.filter(t=>bandOf(t)===st.band);
+ const lr=leadsIn(c).map(l=>({l,v:F.filter(t=>leadOf(t.m)===l).length,lead:l})).sort((a,b)=>b.v-a.v);
+ const tr=TT.map((l,i)=>({l,v:F.filter(t=>t.t===i).length})).sort((a,b)=>b.v-a.v);
+ const mr=DB.M.map((m,i)=>({m,i,p:F.filter(t=>t.m===i).length,s:F.filter(t=>t.m===i&&t.due<=-60).length})).filter(x=>c.memOK[x.i]).sort((a,b)=>a.m.n.localeCompare(b.m.n));
+ const ls=leadsIn(c),mat=ls.map(l=>{const r=SCH.map((_,si)=>F.filter(t=>leadOf(t.m)===l&&DB.S[t.s].s===si).length);return [esc(l),...r.map(v=>v?fmt(v):'<span style="color:var(--muted)">0</span>'),`<b>${fmt(r.reduce((a,b)=>a+b,0))}</b>`]});
+ return `${head('Pending tasks','Follow-ups the team set and has not done yet, how late they are, what they are for, and whose team they sit with.',c,{now:true,show:'All pending tasks'})}
+ <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,2.3fr)">
+ ${kpi({l:'Tasks pending',v:fmt(F.length),n:`${fmt(F.filter(t=>t.due<0).length)} are past their date`})}
+ <div class="card kpi"><div class="l">How long they have waited past the scheduled date</div>
+ <div class="seg">${bc.map((v,i)=>`<i style="width:${pc(v,T.length)}%;background:${BC[i]}"></i>`).join('')}</div>
+ <div class="keyrow" style="justify-content:space-between">${BANDS.map((b,i)=>`<span><span class="dot" style="background:${BC[i]}"></span>${b} · <b>${fmt(bc[i])}</b></span>`).join('')}</div></div></div>
+ <div class="grid g3">
+ <div class="card"><h3>Pending tasks</h3><p class="hint">By manager. Click a manager to filter.</p>${hbars(lr)}</div>
+ <div class="card"><h3>What the follow-up is for</h3><p class="hint">Last outcome before the task was set.</p>${hbars(tr)}</div>
+ <div class="card"><h3>Most pending tasks</h3><p class="hint">By team member</p>${table(['Team member','Pending','60 days+'],mr.map(x=>[esc(x.m.n),fmt(x.p),red(x.s)]),{num:[1,2],max:260})}</div></div>
+ <div class="card"><h3>Pending tasks per manager and school</h3><p class="hint">Each manager's open tasks split by the school the student belongs to.</p>${table(['Manager',...SCH.map(s=>s.s),'Total'],mat,{num:[1,2,3,4,5,6,7,8,9]})}</div>`}};
+
+P.dispositions={t:'Dispositions',f:()=>fSel('Channel','chan',[[-1,'All'],...CH.map((x,i)=>[i,x])])+fSch()+fSel('Status','outc',[[-1,'All'],...OUT.map((x,i)=>[i,x])]),r(c){
+ const z=DB.dis,B=buckets(c),day=new Array(B.len).fill(0),ch=[0,0,0,0],oc=new Array(OUT.length).fill(0),stu=new Set(),lc={},sc=SCH.map(()=>[0,0,0,0]);let cur=0,prv=0,un=0;
+ for(let i=0;i<z.n;i++){const d=z.d[i];if(!c.schOK[z.sc[i]]||(st.chan>=0&&z.c[i]!==st.chan)||(st.outc>=0&&z.o[i]!==st.outc))continue;if(d<c.a){if(inP(d,c))prv++;continue}
+  cur++;day[B.of(d)]++;ch[z.c[i]]++;oc[z.o[i]]++;stu.add(z.s[i]);if(UNREACH.includes(z.o[i]))un++;sc[z.sc[i]][z.c[i]]++;const k=z.m[i]===255?'Not on CRM team':leadOf(z.m[i]);lc[k]=(lc[k]||0)+1}
+ const wd=Math.max(1,wdays(c.a,c.b));
+ const lr=Object.entries(lc).map(([l,v])=>({l,v,lead:l==='Not on CRM team'?null:l})).sort((a,b)=>b.v-a.v);
+ const or=OUT.map((l,i)=>({l,v:oc[i]})).filter(r=>r.v).sort((a,b)=>b.v-a.v);
+ const srows=[],sattr=[];SCH.forEach((s,i)=>{if(c.schOK[i]){srows.push([s.n,...sc[i].map(fmt)]);sattr.push(`data-sch="${i}"`)}});
+ const CC=['var(--good)','var(--bar)','var(--watch)','var(--watch)'];
+ return `${head('Dispositions','How the team assisted students: what each contact was about, which channel it used, and which team made it.',c,{show:'All dispositions'})}
+ <div class="grid g4">
+ ${kpi({l:'Dispositions logged',v:fmt(cur),top:c.pa>=0&&cur<prv?'act':'good',inl:pctd(cur,prv,c),n:fmt(cur/wd)+' a working day on average'})}
+ ${kpi({l:'Students assisted',v:fmt(stu.size),n:(cur/Math.max(1,stu.size)).toFixed(1)+' contacts per student'})}
+ <div class="card kpi"><div class="l">By channel</div><div class="seg" style="height:14px">${[1,0,2,3].map(i=>`<i style="width:${pc(ch[i],cur)}%;background:${CC[i]}"></i>`).join('')}</div><div class="keyrow" style="font-size:12.5px"><span><span class="dot" style="background:var(--bar)"></span>Email ${pc(ch[1],cur)}%</span><span><span class="dot" style="background:var(--good)"></span>Call ${pc(ch[0],cur)}%</span><span><span class="dot" style="background:var(--watch)"></span>Other ${pc(ch[2]+ch[3],cur)}%</span></div></div>
+ ${kpi({l:'Unreachable',v:pc(un,cur)+'%',top:'act',vc:'act',bar:pc(un,cur),n:fmt(un)+' contacts with no answer'})}
+ </div>
+ <div class="grid" style="grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1.05fr)">
+ <div class="card"><h3>Dispositions per ${B.u}</h3><p class="hint">${B.u==='day'?'Low bars are weekends and public holidays.':'Totals for each '+B.u+'.'}</p>${cols([day],B.lab,['var(--bar)'],{names:['dispositions'],h:250})}</div>
+ <div class="card"><h3>How the team assisted students</h3><p class="hint">The status saved on each contact.</p>${hbars(or)}</div>
+ <div class="card"><h3>Dispositions by team</h3><p class="hint">Team manager. Click one to filter.</p>${hbars(lr)}</div></div>
+ <div class="card"><h3>Channel used for each disposition</h3><p class="hint">By school. Click a school to filter.</p>${table(['School','Call','Email','SMS','WhatsApp'],srows,{num:[1,2,3,4],attr:sattr})}</div>`}};
+
+P['by-hour']={t:'By hour',f:()=>fSch()+fMgr(),r(c){
+ const z=DB.dis,mh=DB.M.map(()=>new Array(11).fill(0)),hs=new Array(11).fill(0),stu=new Set();
+ for(let i=0;i<z.n;i++){const d=z.d[i];if(d<c.a||z.m[i]===255||!c.memOK[z.m[i]])continue;mh[z.m[i]][z.h[i]]++;hs[z.h[i]]++;stu.add(z.s[i])}
+ const wd=Math.max(1,wdays(c.a,c.b)),rows=DB.M.map((m,i)=>({m,i,h:mh[i],t:mh[i].reduce((a,b)=>a+b,0)})).filter(x=>c.memOK[x.i]).sort((a,b)=>(b.t>0)-(a.t>0)||a.m.n.localeCompare(b.m.n));
+ const tot=hs.reduce((a,b)=>a+b,0),bi=hs.indexOf(Math.max(...hs)),fl=rows.filter(x=>x.t/wd<5).length,none=rows.filter(x=>!x.t).length,mx=Math.max(1,...rows.flatMap(x=>x.h));
+ const sh=v=>{const t=v/mx;return v?`background:rgba(18,138,94,${(.14+t*.5).toFixed(2)})`:''};
+ return `${head('Dispositions by hour','Who is logging work, and in which hour. Anyone under 5 dispositions a working day is flagged, and team members with none yet are listed with 0.',c,{show:PL[st.per],extra:'<span class="lab">Flag rule</span><span>fewer than 5 dispositions a working day on average</span>'})}
+ <div class="grid g4">
+ ${kpi({l:'Dispositions in the period',v:fmt(tot),n:fmt(stu.size)+' students · '+fmt(tot/wd)+' a working day'})}
+ ${kpi({l:'Busiest hour',v:bi===0?'Before 08:00':bi===10?'After 17:00':`${String(bi+7).padStart(2,'0')}:00 – ${bi+8}:00`,n:fmt(hs[bi])+' dispositions'})}
+ ${kpi({l:'Flagged',v:fmt(fl),top:'act',n:'under 5 a working day on average'})}
+ ${kpi({l:'None logged in the period',v:fmt(none),top:'watch',vc:'watch',n:'shown with 0 at the bottom'})}
+ </div>
+ <div class="card"><h3>Dispositions per team member by hour</h3><p class="hint">Darker green is more. Sorted by name; the full list scrolls.</p>
+ <div class="tw" style="max-height:560px"><table class="heat"><thead><tr><th>Full name</th>${HRS.map(h=>`<th class="n">${h}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>
+ ${rows.map(x=>`<tr><td>${esc(x.m.n)}${x.t/wd<5?' <span style="color:var(--act)" title="Flagged">●</span>':''}</td>${x.h.map(v=>`<td class="h" style="${sh(v)}">${fmt(v)}</td>`).join('')}<td class="n"><b>${fmt(x.t)}</b></td></tr>`).join('')}
+ <tr class="tot"><td>All team members</td>${hs.map(v=>`<td class="n">${fmt(v)}</td>`).join('')}<td class="n">${fmt(tot)}</td></tr></tbody></table></div></div>`}};
+
+const MEAS=['Dispositions','Calls','Queries','Emails replied'];
+function measure(c,k){const cur=new Float64Array(DB.M.length),prv=new Float64Array(DB.M.length);let out=0;
+ if(k===0){const z=DB.dis;for(let i=0;i<z.n;i++){const m=z.m[i],d=z.d[i];if(m===255){if(d>=c.a&&c.schOK[z.sc[i]])out++;continue}if(d>=c.a)cur[m]++;else if(inP(d,c))prv[m]++}}
+ if(k===1)DB.M.forEach((_,m)=>{for(let d=Math.max(0,c.pa<0?c.a:c.pa);d<=c.b;d++){const v=DB.xI[m*D+d]+DB.xO[m*D+d];if(d>=c.a)cur[m]+=v;else prv[m]+=v}});
+ if(k===2)DB.Q.forEach(q=>{if(!q.res)return;const d=q.d+q.rd;if(inR(d,c))cur[q.m]++;else if(inP(d,c))prv[q.m]++});
+ if(k===3){const e=DB.eml;for(let i=0;i<e.n;i++){if(e.r[i]<0)continue;const d=e.d[i]+Math.floor(e.r[i]/24);if(inR(d,c))cur[e.m[i]]++;else if(inP(d,c))prv[e.m[i]]++}}
+ return {cur,prv,out}}
+P.team={t:'Team report',f:()=>fP('Measure','meas',MEAS.slice(0,3).map((m,i)=>[i,m]))+fSch(),r(c){
+ if(st.meas>2)st.meas=0;
+ const A=[0,1,2].map(k=>measure(c,k)),{cur,prv,out}=A[st.meas],M=DB.M,ok=M.map((m,i)=>i).filter(i=>c.memOK[i]),tot=ok.reduce((s,i)=>s+cur[i],0),ptot=ok.reduce((s,i)=>s+prv[i],0);
+ const sch=SCH.map((s,i)=>({s,i,mem:DB.SM[i],t:DB.SM[i].reduce((a,m)=>a+cur[m],0),none:DB.SM[i].filter(m=>!cur[m]).length})).filter(x=>c.schOK[x.i]);
+ const none=ok.filter(i=>!cur[i]),calls=ok.reduce((s,i)=>s+A[1].cur[i],0);
+ const mrows=ok.slice().sort((a,b)=>cur[b]-cur[a]).map(i=>{const df=cur[i]-prv[i];const v=k=>`<span style="${k===st.meas?'font-weight:700':'color:var(--muted)'}">${fmt(A[k].cur[i])}</span>`;return [esc(M[i].n),SCH[M[i].s].s,M[i].ext,v(0),v(1),v(2),c.pa<0?'–':`<span class="${df>0?'up':df<0?'dn':'flat'}">${df>0?'+':''}${fmt(df)}</span>`,fmt(cur[i])]});
+ const nm=MEAS[st.meas].toLowerCase();
+ return `${head('Team report','Each school team and team member on the measure you pick, compared with the period just before. Pick the measure at the top.',c,{show:PL[st.per]})}
+ <div class="grid g4">
+ ${st.meas===0?kpi({l:'Dispositions by the team',v:fmt(tot),top:'act',bar:pc(tot,tot+out),bc:'act',n:`${pc(tot,tot+out)}% of ${fmt(tot+out)} saved · ${fmt(out)} outside`}):kpi({l:MEAS[st.meas]+' by the team',v:fmt(tot),n:fmt(tot/Math.max(1,ok.length))+' per team member'})}
+ ${kpi({l:'Change vs previous '+c.n+' days',v:c.pa<0||!ptot?'–':(tot>=ptot?'+':'−')+Math.abs(pc(tot-ptot,ptot))+'%',top:c.pa<0||!ptot?'grey':tot>=ptot?'good':'act',n:c.pa<0?'no earlier period to compare':`${dly(c.pa)} to ${dly(c.pb)}: ${fmt(ptot)}`})}
+ ${kpi({l:'No '+nm,v:fmt(none.length),top:'watch',vc:'watch',bar:pc(none.length,ok.length),bc:'watch',n:pc(none.length,ok.length)+'% of '+ok.length+(none.length?' · '+none.slice(0,2).map(i=>esc(M[i].n)).join(', '):'')})}
+ ${kpi({l:'Calls serviced',v:fmt(calls),n:'by direct extension · '+fmt(calls/Math.max(1,ok.length))+' per member'})}
+ </div>
+ <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)">
+ <div class="card"><h3>Schools</h3><p class="hint">Click a school to filter the team list. Click it again to clear.</p>${table(['School','Team lead','Members','Total','Share','None'],sch.map(x=>[x.s.s,esc(x.s.lead),x.mem.length,fmt(x.t),pc(x.t,tot)+'%',red(x.none)]),{num:[2,3,4,5],attr:sch.map(x=>`data-sch="${x.i}"`),tot:['Total','',ok.length,fmt(tot),'100%',fmt(none.length)]})}</div>
+ <div class="card"><h3>Team members</h3><p class="hint">Busiest first by the measure picked above. That column is dark, the others grey.</p>${table(['Team member','School','Ext.','Dispositions','Calls','Queries','vs prev','Activity'],mrows,{num:[2,3,4,5,6,7],max:440,tot:['Total','','',...[0,1,2].map(k=>fmt(ok.reduce((s,i)=>s+A[k].cur[i],0))),c.pa<0?'':(tot>=ptot?'+':'−')+fmt(Math.abs(tot-ptot)),fmt(tot)]})}</div></div>`}};
+
+P.performance={t:'Performance',f:()=>fMgr()+fSch(),r(c){
+ const A=[0,1,2,3].map(k=>measure(c,k)),M=DB.M,ok=M.map((m,i)=>i).filter(i=>c.memOK[i]);
+ const mx=A.map(a=>Math.max(1,...ok.map(i=>a.cur[i]))),pmx=A.map(a=>Math.max(1,...ok.map(i=>a.prv[i])));
+ const sc=i=>A.reduce((s,a,k)=>s+a.cur[i]/mx[k]*25,0),ps=i=>A.reduce((s,a,k)=>s+a.prv[i]/pmx[k]*25,0);
+ const rk=ok.map(i=>({i,s:sc(i),p:ps(i)})).sort((a,b)=>b.s-a.s);const best=rk[0];
+ const imp=c.pa<0?null:rk.slice().sort((a,b)=>(b.s-b.p)-(a.s-a.p))[0];
+ const sch=SCH.map((s,i)=>({s,i,v:DB.SM[i].reduce((t,m)=>t+sc(m),0)/DB.SM[i].length})).filter(x=>c.schOK[x.i]).sort((a,b)=>b.v-a.v);
+ const avg=rk.reduce((t,x)=>t+x.s,0)/Math.max(1,rk.length);
+ return `${head('Performance','The monthly pick for best team member and best school team. Each person scores up to 25 points on each of four measures against the busiest person in view: dispositions, calls, queries resolved and emails replied.',c,{show:'All team members'})}
+ <div class="grid g4">
+ ${kpi({l:'Best team member',v:best?esc(M[best.i].n):'–',top:'good',n:best?`${Math.round(best.s)} of 100 · ${SCH[M[best.i].s].s}`:''})}
+ ${kpi({l:'Best school team',v:sch[0]?sch[0].s.s:'–',top:'good',n:sch[0]?`${Math.round(sch[0].v)} average score · ${esc(sch[0].s.lead)}`:''})}
+ ${kpi({l:'Most improved',v:imp?esc(M[imp.i].n):'–',top:imp?'brand':'grey',n:imp?`<span class="up">+${Math.round(imp.s-imp.p)} points</span> on the previous period`:'pick a shorter period to compare'})}
+ ${kpi({l:'Team average score',v:Math.round(avg),bar:avg,bc:'brand',n:'out of 100 · '+rk.filter(x=>x.s<25).length+' people under 25'})}
+ </div>
+ <div class="grid g21">
+ <div class="card"><h3>Leaderboard</h3><p class="hint">Score out of 100, highest first. Bold numbers are the best in view for that measure.</p>
+ ${table(['#','Team member','School','Dispositions','Calls','Queries','Emails','Score'],rk.map((x,n)=>[n+1,esc(M[x.i].n)+(n===0?'<span class="crown">Best</span>':''),SCH[M[x.i].s].s,...A.map((a,k)=>a.cur[x.i]===mx[k]?`<b>${fmt(a.cur[x.i])}</b>`:fmt(a.cur[x.i])),`<b>${Math.round(x.s)}</b>`]),{num:[0,3,4,5,6,7],max:520})}</div>
+ <div style="display:flex;flex-direction:column;gap:14px">
+ <div class="card"><h3>Schools by average score</h3><p class="hint">Average of the team members' scores. Click to filter.</p>${hbars(sch.map(x=>({l:x.s.s,v:Math.round(x.v),sch:x.i,c:x===sch[0]?'var(--good)':''})),100)}</div>
+ <div class="card"><h3>Top 10 scores</h3><p class="hint">The same scores as bars</p>${hbars(rk.slice(0,10).map((x,n)=>({l:M[x.i].n,v:Math.round(x.s),c:n===0?'var(--good)':''})),100)}</div></div></div>`}};
+
+const EB=['Under 4 hrs','4–24 hrs','24–48 hrs','48 hrs+ or no reply','Waiting, under 48 hrs'],EC=['var(--good)','var(--watch)','var(--late)','var(--act)','var(--grey)'];
+P.email={t:'Email tracking',f:()=>fMgr()+fSch()+fSel('Email type','ety',[[-1,'All'],...ET.map((x,i)=>[i,x])]),r(c){
+ const e=DB.eml,B=buckets(c),rec=new Array(B.len).fill(0),sent=new Array(B.len).fill(0),bd=[0,0,0,0,0],ty=new Array(ET.length).fill(0),ms=DB.M.map(()=>[0,0,0,0,0]);let n=0,ns=0,sr=0,nr=0;const wait=[];
+ for(let i=0;i<e.n;i++){const m=e.m[i];if(!c.memOK[m])continue;const d=e.d[i],r=e.r[i];if(d<c.a)continue;if(st.ety<0)ty[e.t[i]]++;if(st.ety>=0&&e.t[i]!==st.ety)continue;
+  const age=D-1-d;n++;rec[B.of(d)]++;ms[m][0]++;
+  if(r<0){if(age>=2){bd[3]++;wait.push(i)}else bd[4]++}else{bd[r<4?0:r<24?1:r<48?2:3]++;sr+=r;nr++;ms[m][3]+=r;ms[m][4]++;if(r<24)ms[m][2]++}}
+ if(st.ety>=0)ty[st.ety]=n;
+ const f=st.ety<0?1:n/Math.max(1,DB.eml.n);
+ DB.M.forEach((m,mi)=>{if(!c.memOK[mi])return;for(let d=c.a;d<=c.b;d++){const v=DB.eS[mi*D+d];sent[B.of(d)]+=v;ms[mi][1]+=v}});
+ if(st.ety>=0){const k=n/Math.max(1,rec.reduce((a,b)=>a+b,0));for(let i=0;i<sent.length;i++)sent[i]=Math.round(rec[i]*.95);DB.M.forEach((m,mi)=>ms[mi][1]=Math.round(ms[mi][0]*.95))}
+ ns=sent.reduce((a,b)=>a+b,0);const wd=Math.max(1,wdays(c.a,c.b));
+ wait.sort((a,b)=>e.d[a]-e.d[b]||e.min[a]-e.min[b]);
+ const ok=DB.M.map((m,i)=>i).filter(i=>c.memOK[i]),busy=ok.slice().sort((a,b)=>ms[b][0]-ms[a][0])[0];
+ const mrows=ok.slice().sort((a,b)=>DB.M[a].n.localeCompare(DB.M[b].n)).map(i=>{const x=ms[i],p=x[0]?pc(x[2],x[0]):null,h=x[4]?x[3]/x[4]:null;return [esc(DB.M[i].n),SCH[DB.M[i].s].n,fmt(x[0]),fmt(x[1]),p==null?'':`<span class="${p>=60?'ok':''}" style="${p<60?'color:var(--late-ink)':''}">${p}%</span>`,h==null?'–':`<span class="${h<12?'ok':'wa'}">${h.toFixed(1)} h ${h<12?'✓':'▲'}</span>`]});
+ const rr=pc(ns,n);
+ return `${head('Email Tracking','Student emails to the CRM team: how many came in, how fast each student got a reply, and who still has students waiting.',c,{show:st.ety<0?'All student emails':ET[st.ety],extra:'<span class="lab">Target</span><span>Reply rate 100%, one email sent for every student email received</span>'})}
+ <div class="grid g4">
+ ${kpi({l:'Student emails received',v:fmt(n),top:'brand',n:fmt(n/wd)+' a working day · system mail left out'})}
+ ${kpi({l:'Emails sent to students',v:fmt(ns),top:'brand',n:fmt(ns/wd)+' a working day'})}
+ ${kpi({l:'Reply rate',v:rr+'%',top:rr>=100?'good':'watch',bar:rr,bc:rr>=100?'good':'watch',n:`${fmt(ns)} sent ÷ ${fmt(n)} received · target 100%`})}
+ ${kpi({l:'Busiest team member',v:busy!=null?esc(DB.M[busy].n):'–',top:'brand',n:busy!=null?`${fmt(ms[busy][0])} received (${pc(ms[busy][0],n)}%) · ${fmt(ms[busy][1])} sent`:''})}
+ </div>
+ <div class="grid g21">
+ <div class="card"><h3>Emails each ${B.u==='day'?'working day':B.u}</h3><p class="hint">Student emails received and sent${B.u==='day'?' each day.':', totals per '+B.u+'.'}</p>${leg([['var(--bar)','Received'],['var(--good)','Sent']])}${cols([rec,sent],B.lab,['var(--bar)','var(--good)'],{names:['received','sent'],group:true,h:310})}</div>
+ <div class="card"><h3>How fast students got a reply</h3><p class="hint">Time from the email arriving to the first reply.</p>${hbars(EB.map((l,i)=>({l,v:bd[i],c:EC[i]})))}</div></div>
+ <div class="grid g21">
+ <div class="card"><h3>By team member</h3><p class="hint">Everyone on the CRM team sheet. Within 24h is the share replied the same day; first reply is the average.</p>${table(['Team member','School','Received','Sent','Within 24h','First reply'],mrows,{num:[2,3,4,5],max:420})}</div>
+ <div class="card"><h3>What students write about</h3><p class="hint">From the Outlook category, else the subject line. Click to filter.</p>${hbars(ET.map((l,i)=>({l,v:ty[i],c:l==='No clear subject'?'var(--watch)':'',i})).filter(r=>r.v).sort((a,b)=>b.v-a.v).map(r=>({...r,t:`<span data-set="ety:${st.ety===r.i?-1:r.i}" style="cursor:pointer">${fmt(r.v)}</span>`})))}</div></div>
+ <div class="card"><h3>Students still waiting for a reply</h3><p class="hint">Student emails with no reply after 48 hours, oldest first${wait.length>14?` · showing 14 of ${fmt(wait.length)}`:''}.</p>
+ ${wait.length?table(['Received','Team member','From','Subject','Email type'],wait.slice(0,14).map(i=>{const s=DB.S[e.s[i]],sb=SUBJ[e.t[i]];return [dly(e.d[i])+' '+tm(e.min[i]),esc(DB.M[e.m[i]].n),esc(s.n),`<span class="ell" style="display:inline-block">${esc(sb[i%sb.length])}${e.t[i]===3?' '+s.id:''}</span>`,ET[e.t[i]]]})):'<p class="hint">Nobody has been waiting more than 48 hours.</p>'}</div>`}};
+
+P.tickets={t:'Tickets',f:()=>fP('Status','tk',[[-1,'All'],[1,'Closed'],[0,'Open']])+fP('Turnaround','tat',[[-1,'All'],[0,'Past TAT'],[1,'Within TAT']])+fSel('Raise to','dep',[[-1,'All'],...DEPT.map((x,i)=>[i,x])])+fMgr('Raised by'),r(c){
+ const past=k=>!k.closed&&D-1-k.d>2;
+ const all=DB.K.filter(k=>c.memOK[k.m]&&(st.dep<0||k.dep===st.dep)&&(st.tk<0||(st.tk?k.closed:!k.closed))&&(st.tat<0||(st.tat===0?past(k):!past(k))));
+ const cur=all.filter(k=>inR(k.d,c)),open=cur.filter(k=>!k.closed),pst=open.filter(past);
+ const avg=a=>a.length?a.reduce((s,k)=>s+k.close,0)/a.length:0,l30=all.filter(k=>k.closed&&D-1-k.d<30),p30=all.filter(k=>k.closed&&D-1-k.d>=30&&D-1-k.d<60),av=avg(cur.filter(k=>k.closed)),a1=avg(l30),a0=avg(p30);
+ const dr=DEPT.map((l,i)=>({l,v:cur.filter(k=>k.dep===i).length})).filter(r=>r.v).sort((a,b)=>b.v-a.v);
+ const tr=KT.map((l,i)=>({l,v:cur.filter(k=>k.ty===i).length})).filter(r=>r.v).sort((a,b)=>b.v-a.v),blank=cur.filter(k=>k.ty===3).length;
+ const lr=[],la=[];SCH.forEach((s,si)=>{if(!c.schOK[si])return;const a=cur.filter(k=>DB.M[k.m].s===si),o=a.filter(k=>!k.closed),cc=a.filter(k=>k.closed);lr.push([esc(s.lead),s.n,DB.SM[si].length,fmt(a.length),fmt(o.length),red(o.filter(past).length),cc.length?avg(cc).toFixed(1):'']);la.push(`data-sch="${si}"`)});
+ const ow={};cur.forEach(k=>{const o=ow[k.own]||(ow[k.own]=[0,0]);o[0]++;if(!k.closed)o[1]++});const orow=Object.entries(ow).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,o])=>[esc(k),fmt(o[0]),fmt(o[1])]);
+ return `${head('Tickets','Tickets the CRM team raised for students: which department they went to, what they are about, and what is still waiting.',c,{show:'All tickets',extra:'<span class="lab">Compared</span><span>time to close, last 30 days vs the 30 days before</span>'})}
+ <div class="grid g4">
+ ${kpi({l:'Tickets raised',v:fmt(cur.length),n:fmt(cur.length-open.length)+' closed'})}
+ ${kpi({l:'Still open',v:fmt(open.length),top:'act',vc:'act',bar:pc(open.length,cur.length),n:pc(open.length,cur.length)+'% of tickets raised'})}
+ ${kpi({l:'Open past turnaround time',v:fmt(pst.length),top:'act',vc:'act',n:'open longer than 48 hours'})}
+ ${kpi({l:'Average time to close',v:av.toFixed(1)+' days',top:'act',n:a0?`${Math.abs(a1-a0).toFixed(1)} days ${a1<=a0?'faster':'slower'} than the 30 days before`:'for closed tickets'})}
+ </div>
+ <div class="grid g2">
+ <div class="card"><h3>Raised to department</h3><p class="hint">Where students' issues are sent.</p>${hbars(dr)}</div>
+ <div class="card"><h3>What the tickets are about</h3><p class="hint">Query type set when the ticket is raised</p>${hbars(tr)}
+ ${blank?`<div class="note w" style="margin-top:16px;max-width:380px"><b>${fmt(blank)} tickets have no type.</b> Making query type required when a ticket is raised would close this gap.</div>`:''}</div></div>
+ <div class="grid g21">
+ <div class="card"><h3>Raised by manager's team</h3><p class="hint">Every manager gets a row, so a team that raised nothing still shows.</p>${table(['Manager','School','Team','Raised','Still open','Past turnaround','Avg days to close'],lr,{num:[2,3,4,5,6],attr:la,tot:['Total','',lr.reduce((s,r)=>s+r[2],0),fmt(cur.length),fmt(open.length),fmt(pst.length),av.toFixed(1)]})}</div>
+ <div class="card"><h3>Who the tickets sit with</h3><p class="hint">Ticket owner in the receiving department.</p>${table(['Ticket owner','Tickets','Open'],orow,{num:[1,2],max:340})}</div></div>`}};
+
+P.queries={t:'Student queries',f:()=>{const c=ctx();const qs=[...new Set(DB.S.filter(x=>c.schOK[x.s]).map(x=>x.q))].sort();return fP('Resolved','qres',[[-1,'All'],[0,'No'],[1,'Yes']])+fP('Opened','qop',[[-1,'All'],[0,'No'],[1,'Yes']])+fSch()+fSel('Query type','qq',[['','All'],...qs.map(q=>[q,q])])},r(c){
+ const flt=q=>c.memOK[q.m]&&(st.qres<0||+q.res===st.qres)&&(st.qop<0||+q.op===st.qop)&&(!st.qq||q.q===st.qq);
+ const all=DB.Q.filter(flt),cur=all.filter(q=>inR(q.d,c)),prv=all.filter(q=>inP(q.d,c)),res=cur.filter(q=>q.res).length,un=cur.filter(q=>!q.op).length;
+ const ok=DB.M.map((m,i)=>i).filter(i=>c.memOK[i]),none=ok.filter(i=>!cur.some(q=>q.m===i)).length;
+ const qd={};cur.forEach(q=>{const o=qd[q.q]||(qd[q.q]=[0,0]);o[q.res?0:1]++});const qr=Object.entries(qd).sort((a,b)=>b[1][0]+b[1][1]-a[1][0]-a[1][1]).map(([l,o])=>({l,v:o[0],v2:o[1]}));
+ const U=cur.filter(q=>!q.res),BK=[[0,2],[3,7],[8,14],[15,30],[31,9999]];
+ const ur=leadsIn(c).map(l=>{const a=U.filter(q=>leadOf(q.m)===l),r=BK.map(([x,y])=>a.filter(q=>{const g=D-1-q.d;return g>=x&&g<=y}).length);return [esc(l),...r.map(fmt),`<b>${fmt(a.length)}</b>`]});
+ const mu=ok.map(i=>[DB.M[i].n,U.filter(q=>q.m===i).length]).sort((a,b)=>a[0].localeCompare(b[0]));
+ return `${head('Student queries','Student queries from the portal query block: what students asked, whether anyone has opened them, and who still has queries waiting.',c,{show:'All queries'})}
+ <div class="grid g4">
+ ${kpi({l:'Queries received',v:fmt(cur.length),n:c.pa<0?'sent by students through the portal':fmt(prv.length)+' in the comparison period'})}
+ ${kpi({l:'Resolved',v:pc(res,cur.length)+'%',top:'good',bar:pc(res,cur.length),n:fmt(res)+' of '+fmt(cur.length)})}
+ ${kpi({l:'Not yet opened',v:fmt(un),top:'good',vc:'good',n:'nobody has viewed these queries'})}
+ ${kpi({l:'Team members with no queries',v:fmt(none),top:'act',n:'have their students been sent the query link?'})}
+ </div>
+ <div class="grid g21">
+ <div class="card"><h3>What students asked about</h3><p class="hint">Queries by programme, resolved and not.</p>${leg([['var(--bar)','Resolved'],['var(--good)','Not resolved']])}${hbars(qr)}</div>
+ <div class="card"><h3>Most unresolved queries</h3><p class="hint">By team member.</p>${table(['Team member','Not resolved'],mu.map(([n,v])=>[esc(n),fmt(v)]),{num:[1],max:340,tot:['Total',fmt(U.length)]})}</div></div>
+ <div class="card"><h3>Unresolved queries by days open, per manager</h3><p class="hint">Queries not yet resolved, by how long they have been open.</p>${table(['Manager','0–2 days','3–7 days','8–14 days','15–30 days','30+ days','Total'],ur,{num:[1,2,3,4,5,6],tot:['Total',...BK.map(([x,y])=>fmt(U.filter(q=>{const g=D-1-q.d;return g>=x&&g<=y}).length)),fmt(U.length)]})}</div>`}};
+
+P.calls={t:'Phone calls',f:()=>fP('Direction','dir',[[0,'All'],[1,'Inbound'],[2,'Outbound']])+fSch(),r(c){
+ let R=0,A=0;const rows=[],attr=[],qm=new Float64Array(DB.M.length);
+ SCH.forEach((s,si)=>{if(!s.calls||!c.schOK[si])return;let r=0,a=0;for(let d=c.a;d<=c.b;d++){r+=DB.qR[si*D+d];a+=DB.qA[si*D+d]}R+=r;A+=a;rows.push([s.n,String(8031+si*3),fmt(r),fmt(a),fmt(r-a),`<span style="color:${pc(a,r)>=70?'var(--good)':pc(a,r)>=60?'var(--watch-ink)':'var(--act)'};font-weight:600">${pc(a,r)}%</span>`,pc(a,r)]);attr.push(`data-sch="${si}"`);
+  const mem=DB.SM[si],rt=DB.SM[7],w=mem.reduce((t,m)=>t+DB.M[m].rate*DB.M[m].qw,0);mem.forEach(m=>qm[m]+=a*.94*DB.M[m].rate*DB.M[m].qw/w);rt.forEach(m=>qm[m]+=a*.06/rt.length)});
+ const ext=DB.M.map((m,i)=>{let a=0,b=0;for(let d=c.a;d<=c.b;d++){a+=DB.xI[i*D+d];b+=DB.xO[i*D+d]}return {m,i,a,b}}).filter(x=>c.memOK[x.i]);const xi=ext.reduce((s,x)=>s+x.a,0),xo=ext.reduce((s,x)=>s+x.b,0);
+ const worst=rows.slice().sort((x,y)=>x[6]-y[6])[0];const r=pc(A,R);
+ const dv=st.dir===1?xi:st.dir===2?xo:xi+xo;
+ const qrows=DB.M.map((m,i)=>({m,i,v:qm[i]})).filter(x=>c.memOK[x.i]&&x.v>=.5).sort((a,b)=>a.v-b.v);
+ return `${head('Phone calls','Calls handled on each team member\'s direct extension, beside the calls that came in on each school\'s own line.',c,{show:PL[st.per]})}
+ <div class="grid g4">
+ ${kpi({l:'Calls to the school lines',v:fmt(R),n:'across '+rows.length+' schools'})}
+ ${kpi({l:'Answered on the school lines',v:r+'%',top:'good',bar:r,n:fmt(A)+' of '+fmt(R)+' calls'})}
+ ${kpi({l:'Unanswered on the school lines',v:fmt(R-A),top:'act',vc:'act',bar:pc(R-A,R),n:pc(R-A,R)+'%'+(worst?' · worst: '+SCH.find(s=>s.n===worst[0]).s+' '+worst[6]+'%':'')})}
+ ${kpi({l:'CRM team calls '+(st.dir===1?'inbound':st.dir===2?'outbound':'answered'),v:fmt(dv),n:fmt(xi)+' inbound · '+fmt(xo)+' outbound · '+ext.length+' extensions'})}
+ </div>
+ <div class="card" style="margin-bottom:16px"><h3>School queues</h3><p class="hint">Calls that came in on each school's queue and how many were answered. Click a school to filter.</p>${table(['School','Queue','Received','Answered','Unanswered','Answer rate'],rows.map(x=>x.slice(0,6)),{num:[2,3,4,5],attr,tot:['All school queues','',fmt(R),fmt(A),fmt(R-A),r+'%']})}</div>
+ <div class="grid g2">
+ <div class="card"><h3>Who answers the school queues</h3><p class="hint">Queue calls answered per team member. Avg talk is minutes per answered call.</p>${table(['Team member','School','Answered','Avg talk'],qrows.map(x=>[esc(x.m.n),SCH[x.m.s].n,fmt(x.v),Math.floor(x.m.talk/60)+':'+String(Math.round(x.m.talk%60)).padStart(2,'0')]),{num:[2,3],max:420})}</div>
+ <div class="card"><h3>CRM team extensions</h3><p class="hint">Calls answered on each person's own extension.</p>${table(['Ext','Team member','In','Out'],ext.sort((a,b)=>(st.dir===1?b.a-a.a:b.b-a.b)).map(x=>[x.m.ext,esc(x.m.n),fmt(x.a),fmt(x.b)]),{num:[0,2,3],max:420})}</div></div>`}};
+
+const FOC=['All students','Overdue task','Open ticket','Unresolved query','No consultant'];
+const focOK=x=>st.focus===0||(st.focus===1&&DB.fT[x.i]>0)||(st.focus===2&&DB.fK[x.i])||(st.focus===3&&DB.fQ[x.i])||(st.focus===4&&x.m<0);
+function stuBase(c){const q=st.q.trim().toLowerCase();return DB.S.filter(x=>c.schOK[x.s]&&(st.sst<0||x.st===st.sst)&&(!q||x.id.toLowerCase().includes(q)||x.n.toLowerCase().includes(q)))}
+function stuList(c){const L=stuBase(c).filter(focOK);
+ L.sort((a,b)=>DB.fT[b.i]-DB.fT[a.i]||a.id.localeCompare(b.id));const per=18,pages=Math.max(1,Math.ceil(L.length/per));st.pg=Math.min(st.pg,pages-1);const pg=L.slice(st.pg*per,st.pg*per+per);
+ return `<h3>Students</h3><p class="hint">Longest overdue first. Click a row to open the student on the right. Showing <b style="color:var(--ink)">${fmt(L.length)}</b>.</p>
+ ${table(['Student no.','Name','Programme','Consultant','Overdue','Tkt','Lead'],pg.map(x=>[x.id,`<span class="ell" style="display:inline-block;max-width:170px">${esc(x.n)}</span>`,`<span class="ell" style="display:inline-block;max-width:170px">${esc(x.q)}</span>`,x.m<0?'Not yet assigned':esc(DB.M[x.m].n),DB.fT[x.i]>0?fmt(DB.fT[x.i]):'',DB.fK[x.i]||'','<svg class="lnk" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#3B6FB6" stroke-width="1.6" aria-label="Open student"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 013.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 01-3.7-3.7L5.3 7.8"/></svg>']),{num:[4,5],attr:pg.map(x=>`data-stu="${x.i}" class="${x.i===st.sel?'sel':''}"`),max:720})}
+ <div class="pager">Page ${st.pg+1} of ${fmt(pages)} <button data-set="pg:${Math.max(0,st.pg-1)}" ${st.pg?'':'disabled'}>‹ Previous</button><button data-set="pg:${Math.min(pages-1,st.pg+1)}" ${st.pg<pages-1?'':'disabled'}>Next ›</button></div>`}
+function stuSide(c){
+ if(st.sel<0){const L=stuBase(c).filter(focOK),bs={},bl={};L.forEach(x=>{const k=x.m<0?'Not mapped':SCH[x.s].s;bs[k]=(bs[k]||0)+1;const l=x.m<0?'Not yet assigned':SCH[x.s].lead;bl[l]=(bl[l]||0)+1});
+  const vb=(o,col)=>{const e=Object.entries(o).sort((a,b)=>b[1]-a[1]),m=Math.max(1,...e.map(x=>x[1]));return `<div class="vb">${e.map(([k,v])=>`<div><span>${esc(k)}</span><b>${fmt(v)}</b></div><i style="width:${Math.max(2,v/m*100)}%;background:${k.startsWith('Not')?'var(--grey)':col}"></i>`).join('')}</div>`};
+  return `<h3>Pick a student</h3><p class="hint">Click a row in the table to see one student here.</p><p class="lab" style="margin:18px 0 8px">In view by school</p>${vb(bs,'var(--brand)')}<p class="lab" style="margin:18px 0 8px">In view by team lead</p>${vb(bl,'var(--sel)')}`}
+ const x=DB.S[st.sel],T=DB.T.filter(t=>t.s===x.i),K=DB.K.filter(k=>k.s===x.i),Q=DB.Q.filter(q=>q.s===x.i),l=DB.last[x.i];
+ return `<button class="back" data-set="sel:-1">‹ Back to the overview</button><h3>${esc(x.n)}</h3><p class="hint">${x.id} · ${SCH[x.s].n}</p><dl>
+ <dt>Programme</dt><dd>${esc(x.q)}</dd><dt>Status</dt><dd>${STAT[x.st]}</dd><dt>Intake</dt><dd>${MON[DATE[x.d].getMonth()]} ${DATE[x.d].getFullYear()}</dd>
+ <dt>Consultant</dt><dd>${x.m<0?'<span style="color:var(--act)">Not yet assigned</span>':esc(DB.M[x.m].n)}</dd>
+ <dt>Contacts saved</dt><dd>${fmt(DB.cnt[x.i])}${l>=0?' · last '+dly(l):''}</dd>
+ <dt>Pending tasks</dt><dd>${T.length?T.map(t=>TT[t.t]+(t.due<0?` <span style="color:var(--act)">(${-t.due} days late)</span>`:` (due in ${t.due} days)`)).join('<br>'):'None'}</dd>
+ <dt>Tickets</dt><dd>${K.length?K.map(k=>DEPT[k.dep]+' · '+(k.closed?'closed':'<span style="color:var(--watch-ink)">open</span>')).join('<br>'):'None'}</dd>
+ <dt>Queries</dt><dd>${Q.length?Q.map(q=>dl(q.d)+' · '+(q.res?'resolved':'<span style="color:var(--act)">not resolved</span>')).join('<br>'):'None'}</dd></dl>`}
+P.students={t:'Student detail',f:()=>`<span class="flt">Search<span class="srch"><input id="srch" type="search" placeholder="Enter student number or name" value="${esc(st.q)}" aria-label="Search students"></span></span>`+fSch()+fMgr()+fSel('Status','sst',[[-1,'All'],...STAT.map((x,i)=>[i,x])])+'<button class="clear" id="clear">Clear all slicers</button>',r(c){
+ const S=stuBase(c),n=S.length,f=[n,S.filter(x=>DB.fT[x.i]>0).length,S.filter(x=>DB.fK[x.i]).length,S.filter(x=>DB.fQ[x.i]).length,S.filter(x=>x.m<0).length];
+ const tops=['brand','act','watch','late','act'],vcs=[null,'act',null,null,'act'];
+ return `<div class="head"><div><h1>Student detail</h1><p class="sub">Pick a focus, find the student, and click the row to see them on the right.</p></div></div>
+ <div class="grid g5">${FOC.map((t,i)=>kpi({l:i?'With '+(i===4?'no consultant':'an '+t.toLowerCase()).replace('an no','no'):'All students in view',v:fmt(f[i]),top:tops[i],vc:vcs[i],bar:i?pc(f[i],n):100,bc:i?tops[i]:'brand',n:i?pc(f[i],n)+'% of students in view':'the whole CRM book',cls:'clk'+(st.focus===i?' on':''),attr:`data-set="focus:${i}"`})).join('').replace('With an no consultant','No consultant')}</div>
+ <div class="grid" style="grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)"><div class="card" id="stuWrap">${stuList(c)}</div><div class="card det" id="stuSide">${stuSide(c)}</div></div>`}};
+
+const ORDER=['summary','enrolments','tasks','dispositions','by-hour','team','performance','email','tickets','queries','calls','students'];
+function render(){obs.forEach(o=>o.disconnect());obs=[];charts=[];const c=ctx();
+ $('#fbar').innerHTML=P[st.page].f();
+ $('#main').innerHTML=P[st.page].r(c);
+ $('#nav').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tab===st.page));
+ charts.forEach(ch=>{const el=document.getElementById(ch.id);if(!el)return;const ro=new ResizeObserver(()=>ch.draw(el));ro.observe(el);obs.push(ro)});
+ const s=$('#srch');if(s)s.addEventListener('input',()=>{st.q=s.value;st.pg=0;st.sel=-1;const c2=ctx();$('#stuWrap').innerHTML=stuList(c2);$('#stuSide').innerHTML=stuSide(c2)});
+ const cl=$('#clear');if(cl)cl.addEventListener('click',()=>{Object.assign(st,ST0,{per:st.per});render()})}
+function go(p,scroll){st.page=ORDER.includes(p)?p:'summary';try{if(location.hash.slice(1)!==st.page)history.replaceState(null,'','#'+st.page)}catch(e){}render();if(scroll)window.scrollTo(0,0)}
+$('#nav').innerHTML=ORDER.map(k=>`<button data-tab="${k}">${P[k].t}</button>`).join('');
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.f)return;const k=t.dataset.f;st[k]=STRK.includes(k)?t.value:+t.value;
+ if(k==='sch'&&st.sch>=0&&st.lead&&SCH[st.sch].lead!==st.lead)st.lead='';if(k==='lead'&&st.lead&&st.sch>=0&&SCH[st.sch].lead!==st.lead)st.sch=-1;st.pg=0;st.sel=-1;render()});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-tab],[data-set],[data-sch],[data-lead],[data-stu],[data-cons],#regen');if(!t)return;
+ if(t.dataset.tab){go(t.dataset.tab,true);return}
+ if(t.id==='regen'){seed=(seed*31+7)%2147483647;DB=gen(seed);st.sel=-1;st.cons=-1;render();return}
+ if(t.dataset.set){const [k,v]=t.dataset.set.split(':');st[k]=STRK.includes(k)?v:+v;
+  if(k==='pg'||k==='sel'){const c=ctx();$('#stuWrap').innerHTML=stuList(c);$('#stuSide').innerHTML=stuSide(c);return}
+  st.pg=0;if(k==='focus')st.sel=-1;render();return}
+ if(t.dataset.sch!=null){const v=+t.dataset.sch;st.sch=st.sch===v?-1:v;if(st.lead&&st.sch>=0&&SCH[st.sch].lead!==st.lead)st.lead='';render();return}
+ if(t.dataset.lead!=null){const v=t.dataset.lead;st.lead=st.lead===v?'':v;if(st.lead&&st.sch>=0&&SCH[st.sch].lead!==st.lead)st.sch=-1;render();return}
+ if(t.dataset.cons!=null){const v=+t.dataset.cons;st.cons=st.cons===v?-1:v;render();return}
+ if(t.dataset.stu!=null){st.sel=+t.dataset.stu;document.querySelectorAll('tr.sel').forEach(r=>r.classList.remove('sel'));t.classList.add('sel');$('#stuSide').innerHTML=stuSide(ctx())}});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==st.page)go(h,true)});
+setTimeout(()=>{DB=gen(seed);go(location.hash.slice(1))},20);
+}
+</script>
+</body>
+</html>
